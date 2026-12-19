@@ -1,0 +1,13 @@
+appname               = fnosfpkexport
+version               = 1.1.0
+display_name          = FPK 导出器
+desc                  = 把已安装的飞牛应用还原成 fnpack 工程并重新打包为 .fpk。支持应用列表、一键导出、自检、打包与下载（安全加固版）。
+source                = thirdparty
+platform              = all
+maintainer            = local
+maintainer_url        = https://developer.fnnas.com
+os_min_version        = 1.1.3100
+desktop_uidir         = ui
+desktop_applaunchname = fnosfpkexport.main
+ctl_stop              = true
+checkport             = false

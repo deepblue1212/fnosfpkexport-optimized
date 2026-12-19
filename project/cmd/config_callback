@@ -1,0 +1,3 @@
+#!/bin/bash
+# config_callback
+exit 0

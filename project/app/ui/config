@@ -1,0 +1,17 @@
+{
+  ".url": {
+    "fnosfpkexport.main": {
+      "title": "FPK 导出器",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "",
+      "gatewayPrefix": "/app/fnosfpkexport",
+      "gatewaySocket": "app.sock",
+      "url": "/app/fnosfpkexport",
+      "allUsers": false,
+      "control": {
+        "accessPerm": "readonly"
+      }
+    }
+  }
+}

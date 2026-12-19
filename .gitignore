@@ -1,0 +1,19 @@
+# macOS / OS junk
+.DS_Store
+Thumbs.db
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Local test / build scratch
+.tmp-test/
+.cache-fnpack/
+*.log
+*.pid
+*.sock
+
+# Local packaging debris
+*.fpk.tmp
+*.part

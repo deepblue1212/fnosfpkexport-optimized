@@ -1,0 +1,1561 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>FPK 导出器</title>
+<style>
+:root{
+  --bg:#080d1a;
+  --panel-top:rgba(18,28,48,.94);
+  --panel-bottom:rgba(13,21,37,.96);
+  --line:rgba(148,163,184,.16);
+  --line-strong:rgba(148,163,184,.28);
+  --text:#e8eef9;
+  --muted:#96a5bd;
+  --dim:#74849d;
+  --accent:#5b9dff;
+  --accent-strong:#2f6fed;
+  --ok:#34d399;
+  --ok-bg:rgba(52,211,153,.1);
+  --ok-line:rgba(52,211,153,.32);
+  --warn:#fbbf24;
+  --warn-bg:rgba(245,158,11,.11);
+  --warn-line:rgba(251,191,36,.4);
+  --bad:#fb7185;
+  --bad-bg:rgba(251,113,133,.1);
+  --bad-line:rgba(251,113,133,.38);
+  --info:#60a5fa;
+  --info-bg:rgba(96,165,250,.1);
+  --info-line:rgba(96,165,250,.34);
+  --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{color-scheme:dark;scroll-behavior:smooth}
+body{
+  margin:0;
+  min-height:100vh;
+  font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  color:var(--text);
+  background:
+    radial-gradient(1000px 520px at 10% -12%,rgba(37,99,235,.22),transparent 62%),
+    radial-gradient(900px 520px at 96% -4%,rgba(14,165,233,.13),transparent 58%),
+    var(--bg);
+  background-attachment:fixed;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+::selection{background:rgba(91,157,255,.36)}
+button,input{font:inherit}
+.page{width:100%;max-width:1200px;margin:0 auto;padding:30px 24px 56px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.brand{display:flex;align-items:center;gap:14px;min-width:0}
+.brand-mark{
+  flex:0 0 auto;width:50px;height:50px;border-radius:15px;display:grid;place-items:center;color:#fff;
+  background:linear-gradient(135deg,#2f7df6,#22b8e6);
+  box-shadow:0 10px 28px rgba(37,99,235,.35),inset 0 1px 0 rgba(255,255,255,.28);
+}
+.brand-mark svg{width:27px;height:27px;display:block}
+h1{font-size:24px;line-height:1.25;font-weight:700;letter-spacing:.02em;margin:0}
+.sub{margin:4px 0 0;color:var(--muted);font-size:13px}
+.chip{
+  display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:8px 13px;border-radius:999px;
+  border:1px solid var(--line);background:rgba(15,23,42,.72);color:#b9c9e0;
+  font:12px/1.4 var(--mono);overflow-wrap:anywhere;
+}
+.chip::before{content:"";flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(52,211,153,.14)}
+.card{
+  position:relative;background:linear-gradient(180deg,var(--panel-top),var(--panel-bottom));
+  border:1px solid var(--line);border-radius:18px;padding:22px 24px;margin-bottom:18px;
+  box-shadow:0 18px 48px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.035);
+}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.heading{display:flex;align-items:center;gap:10px;min-width:0}
+.step{
+  display:grid;place-items:center;flex:0 0 auto;width:27px;height:27px;border-radius:9px;
+  background:rgba(91,157,255,.14);border:1px solid rgba(91,157,255,.24);color:#8fc0ff;
+  font-size:12px;font-weight:700;line-height:1;
+}
+h2{font-size:16px;font-weight:700;margin:0;letter-spacing:.01em}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{
+  appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:36px;padding:8px 14px;border:1px solid transparent;border-radius:9px;
+  font-size:13px;font-weight:600;line-height:1.4;color:#fff;cursor:pointer;user-select:none;white-space:nowrap;
+  background:linear-gradient(180deg,#4f94ff,#3478ec);
+  box-shadow:0 2px 10px rgba(37,99,235,.26);
+  transition:filter .15s ease,background .15s ease,border-color .15s ease,transform .1s ease,box-shadow .15s ease;
+}
+.btn:hover:not(:disabled){filter:brightness(1.09)}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn.ghost{background:rgba(148,163,184,.08);border-color:rgba(148,163,184,.22);color:#dbe6f6;box-shadow:none}
+.btn.ghost:hover:not(:disabled){background:rgba(148,163,184,.15);border-color:rgba(148,163,184,.34);filter:none}
+.btn.success{background:linear-gradient(180deg,#16a36a,#0f8a59);box-shadow:0 3px 14px rgba(16,185,129,.24)}
+.btn.small{min-height:32px;padding:6px 12px;border-radius:8px;font-size:12px}
+.btn:disabled{opacity:.48;cursor:not-allowed;filter:saturate(.65);box-shadow:none}
+.btn.is-loading::before{
+  content:"";flex:0 0 auto;width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;
+  border-radius:50%;animation:spin .75s linear infinite;
+}
+.btn:focus-visible,.check input:focus-visible,summary:focus-visible,.log:focus-visible{outline:2px solid #8fc0ff;outline-offset:2px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinner{
+  flex:0 0 auto;display:inline-block;width:15px;height:15px;border:2px solid currentColor;border-right-color:transparent;
+  border-radius:50%;animation:spin .75s linear infinite;vertical-align:-2px;
+}
+.check{
+  display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:6px 11px;border-radius:9px;
+  border:1px solid var(--line);background:rgba(148,163,184,.05);color:#d3def0;font-size:13px;cursor:pointer;user-select:none;
+}
+.check input{width:15px;height:15px;margin:0;accent-color:var(--accent);cursor:pointer}
+.check input:disabled{cursor:not-allowed}
+.hint{color:var(--muted);font-size:12px;line-height:1.65}
+.scan-hint{margin:-2px 0 12px}
+.env{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;min-height:30px;align-items:center}
+.env-placeholder{color:var(--muted);font-size:12px}
+.env-alerts{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.env-alerts:empty{display:none}
+.meta-chip{
+  display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:5px 10px;border-radius:8px;
+  background:rgba(148,163,184,.06);border:1px solid var(--line);font-size:12px;color:var(--muted);overflow-wrap:anywhere;
+}
+.meta-chip .dot{flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px rgba(91,157,255,.12)}
+.meta-chip.ok .dot{background:var(--ok);box-shadow:0 0 0 3px rgba(52,211,153,.12)}
+.meta-chip.warn .dot{background:var(--warn);box-shadow:0 0 0 3px rgba(251,191,36,.12)}
+.meta-chip.bad .dot{background:var(--bad);box-shadow:0 0 0 3px rgba(251,113,133,.12)}
+.meta-label{color:var(--dim);white-space:nowrap}
+.meta-value{color:#cfdaeb;font-family:var(--mono);font-size:11.5px;overflow-wrap:anywhere}
+.notice{
+  display:flex;gap:11px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-left-width:3px;
+  border-radius:10px;background:rgba(148,163,184,.05);color:#d7e1f1;font-size:13px;line-height:1.6;overflow-wrap:anywhere;
+}
+.notice-icon{
+  flex:0 0 auto;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;margin-top:2px;
+  font-size:12px;font-weight:800;line-height:1;background:rgba(148,163,184,.16);color:#dbe6f6;
+}
+.notice-body{min-width:0;flex:1}
+.notice-title{font-weight:700;margin:0 0 2px;color:var(--text)}
+.notice-text{overflow-wrap:anywhere}
+.notice.warn{border-color:var(--warn-line);border-left-color:var(--warn);background:var(--warn-bg)}
+.notice.warn .notice-icon{color:#fde68a;background:rgba(251,191,36,.18)}
+.notice.warn .notice-title{color:#fde68a}
+.notice.bad{border-color:var(--bad-line);border-left-color:var(--bad);background:var(--bad-bg)}
+.notice.bad .notice-icon{color:#fecdd3;background:rgba(251,113,133,.2)}
+.notice.bad .notice-title{color:#fecdd3}
+.notice.info{border-color:var(--info-line);border-left-color:var(--info);background:var(--info-bg)}
+.notice.info .notice-icon{color:#bfdbfe;background:rgba(96,165,250,.2)}
+.notice.info .notice-title{color:#bfdbfe}
+.notice-list{margin:4px 0 0;padding-left:18px}
+.notice-list li{margin:3px 0;overflow-wrap:anywhere}
+.notice-list li::marker{color:var(--warn)}
+.table-wrap{
+  width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:rgba(8,13,26,.35);
+  -webkit-overflow-scrolling:touch;
+}
+table.data-table{width:100%;border-collapse:collapse;font-size:13px}
+.data-table th,.data-table td{text-align:left;padding:11px 14px;border-bottom:1px solid rgba(148,163,184,.09);vertical-align:middle}
+.data-table thead th{
+  color:var(--dim);font-weight:600;font-size:11.5px;letter-spacing:.04em;white-space:nowrap;
+  background:rgba(148,163,184,.04);
+}
+.data-table tbody tr:last-child td{border-bottom:0}
+.data-table tbody tr:hover td{background:rgba(148,163,184,.035)}
+.apps-table{min-width:840px}
+.checks-table{min-width:620px}
+.checks-table th:first-child{width:31%}
+.checks-table th:nth-child(2){width:96px}
+.scan-table{min-width:680px}
+.mono{font-family:var(--mono);font-size:12px}
+.strong{font-weight:600;color:#f3f7ff}
+.placeholder{color:var(--muted);text-align:center!important;padding:26px 14px!important}
+.placeholder.error{color:#fecdd3}
+.placeholder .spinner{margin-right:7px;color:var(--accent)}
+.cell-meta{margin-top:3px;color:var(--dim);font-size:11.5px;line-height:1.45}
+.checks-table td.detail{color:#c6d3e6;word-break:break-word;overflow-wrap:anywhere}
+.scan-table td.path{word-break:break-all;overflow-wrap:anywhere;color:#c6d3e6}
+.scan-table td:first-child,.scan-table td:nth-child(2){white-space:nowrap}
+.tag{
+  display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;border:1px solid var(--line-strong);
+  font-size:11px;line-height:1.55;font-weight:600;color:#b9c7db;background:rgba(148,163,184,.06);white-space:nowrap;
+}
+.tag.ok{color:#6ee7b7;background:var(--ok-bg);border-color:var(--ok-line)}
+.tag.warn{color:#fcd34d;background:var(--warn-bg);border-color:var(--warn-line)}
+.tag.bad{color:#fda4af;background:var(--bad-bg);border-color:var(--bad-line)}
+.tag.ok::before,.tag.warn::before,.tag.bad::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+.result{min-height:64px}
+.empty-state{
+  display:flex;align-items:center;gap:10px;padding:18px;border:1px dashed var(--line-strong);border-radius:12px;
+  color:var(--muted);background:rgba(148,163,184,.025);font-size:13px;
+}
+.state-box{
+  display:flex;align-items:flex-start;gap:12px;padding:16px;border:1px solid var(--line);border-radius:12px;
+  background:rgba(148,163,184,.035);color:#d7e1f1;font-size:13px;
+}
+.state-box.loading{color:#c7d6ee}
+.state-box.loading .spinner{color:var(--accent);margin-top:3px}
+.state-box.error{border-color:var(--bad-line);background:var(--bad-bg);color:#fecdd3}
+.state-box.info{border-color:var(--info-line);background:var(--info-bg);color:#dbeafe}
+.state-icon{
+  flex:0 0 auto;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;margin-top:1px;
+  font-size:12px;font-weight:800;line-height:1;background:rgba(148,163,184,.16);
+}
+.state-box.error .state-icon{color:#fecdd3;background:rgba(251,113,133,.2)}
+.state-box.info .state-icon{color:#bfdbfe;background:rgba(96,165,250,.2)}
+.state-body{min-width:0;flex:1}
+.state-title{font-weight:700;color:var(--text);margin-bottom:2px}
+.state-box.error .state-title{color:#fecdd3}
+.state-box.info .state-title{color:#dbeafe}
+.state-detail{color:inherit;font-size:13px;overflow-wrap:anywhere;white-space:pre-wrap}
+.state-box.loading .state-detail{color:var(--muted)}
+.summary{margin-bottom:14px}
+.summary-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:12px}
+.summary-app{font-size:15px;font-weight:700;color:#f3f7ff;overflow-wrap:anywhere}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.fact{padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:rgba(8,13,26,.32);min-width:0}
+.fact.wide{grid-column:1/-1}
+.fact-label{font-size:11.5px;color:var(--dim);margin-bottom:2px;letter-spacing:.03em}
+.fact-value{font-size:13px;color:#dbe6f6;overflow-wrap:anywhere;word-break:break-word}
+.fact-value.mono{font-size:12px}
+.section-label{font-size:12px;font-weight:600;color:var(--muted);margin:16px 0 8px;letter-spacing:.02em}
+.result .notice{margin-top:10px}
+.result .notice + .notice{margin-top:8px}
+.details{margin-top:12px;border:1px solid var(--line);border-radius:10px;background:rgba(8,13,26,.3);overflow:hidden}
+.details>summary{
+  cursor:pointer;padding:10px 13px;color:#b9c7db;font-size:12.5px;font-weight:600;list-style:none;
+  display:flex;align-items:center;gap:8px;user-select:none;
+}
+.details>summary::-webkit-details-marker{display:none}
+.details>summary::before{content:"\25B8";color:var(--dim);transition:transform .15s ease;display:inline-block}
+.details[open]>summary::before{transform:rotate(90deg)}
+.details>summary:hover{color:var(--text);background:rgba(148,163,184,.04)}
+.details .log{border:0;border-top:1px solid var(--line);border-radius:0;max-height:240px}
+.build-panel{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.build-status{display:flex;flex-direction:column;gap:10px}
+.build-box{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:13px 15px;
+  border-radius:12px;border:1px solid var(--line);background:rgba(148,163,184,.04);
+}
+.build-box.loading{justify-content:flex-start;color:#c7d6ee}
+.build-box.loading .spinner{color:var(--accent)}
+.build-box.ready{border-color:rgba(91,157,255,.26);background:rgba(91,157,255,.06)}
+.build-box.success{border-color:var(--ok-line);background:var(--ok-bg)}
+.build-box.failure{border-color:var(--bad-line);background:var(--bad-bg)}
+.build-box.blocked{border-color:var(--warn-line);background:var(--warn-bg)}
+.build-box.stacked{display:block}
+.build-box-main{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 260px}
+.build-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700}
+.build-title{color:#f3f7ff}
+.build-rc{color:#fecdd3;font-weight:500}
+.build-desc{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere;white-space:pre-wrap}
+.build-box.success .build-desc{color:#a7f3d0}
+.build-box.failure .build-desc{color:#fecdd3}
+.build-box.blocked .build-desc{color:#fde68a}
+.build-box.ready .build-desc{color:var(--muted)}
+.build-box .facts{margin-top:11px}
+.build-box.success .fact{background:rgba(8,13,26,.3);border-color:rgba(52,211,153,.16)}
+.build-box.failure .fact{background:rgba(8,13,26,.32);border-color:rgba(251,113,133,.2)}
+.build-box .build-error-msg{margin-top:7px;color:#fecdd3;font-size:13px}
+.build-box .act-build{margin-top:12px}
+.build-box .log{margin-top:10px;background:rgba(5,10,20,.62);border-color:rgba(251,113,133,.24);max-height:300px}
+.build-warning{box-shadow:0 0 0 1px rgba(251,191,36,.08),0 8px 24px rgba(245,158,11,.08)}
+.download-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+.download-status{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+.download-status.ok{color:#6ee7b7}
+.download-status.error{color:#fda4af}
+.scan-result{display:flex;flex-direction:column;gap:10px}
+.scan-summary{margin:0;color:#dbe6f6;font-size:13px;font-weight:600}
+.scan-scope{margin-top:2px}
+.log-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.log-error{
+  color:#fda4af;font-size:12.5px;margin-bottom:10px;padding:8px 11px;border:1px solid var(--bad-line);
+  background:var(--bad-bg);border-radius:9px;overflow-wrap:anywhere;
+}
+.log{
+  background:#070c17;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:0;color:#b9c9df;
+  font:12px/1.7 var(--mono);max-height:340px;min-height:52px;overflow:auto;white-space:pre-wrap;
+  overflow-wrap:anywhere;word-break:break-word;tab-size:2;
+}
+@media (max-width:760px){
+  .page{padding:20px 14px 40px}
+  .topbar{margin-bottom:18px;gap:12px}
+  .brand-mark{width:44px;height:44px;border-radius:13px}
+  h1{font-size:21px}
+  .sub{font-size:12.5px}
+  .chip{font-size:11px;padding:7px 11px}
+  .card{padding:17px 15px;border-radius:15px;margin-bottom:14px}
+  .card-head{align-items:flex-start;gap:10px;margin-bottom:12px}
+  .bar{width:100%}
+  .bar .btn{flex:1 1 auto}
+  .check{flex:0 0 auto}
+  .scan-hint{margin:-4px 0 12px}
+  .btn{min-height:38px}
+  .btn.small{min-height:34px}
+  .build-box{padding:12px}
+  .build-box.ready .btn{width:100%}
+  .download-row .btn{width:100%}
+  .facts{grid-template-columns:1fr}
+  .log{padding:12px;max-height:300px}
+}
+@media (max-width:640px){
+  .data-table.apps-table,.data-table.checks-table,.data-table.scan-table{min-width:0;width:100%}
+  .data-table thead{display:none}
+  .data-table tbody tr{display:block;padding:11px 13px;border-bottom:1px solid var(--line)}
+  .data-table tbody tr:last-child{border-bottom:0}
+  .data-table tbody tr:hover td{background:transparent}
+  .data-table tbody td{
+    display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;border:0;padding:4px 0;background:transparent;
+    text-align:left;min-width:0;overflow-wrap:anywhere;
+  }
+  .data-table tbody td::before{
+    content:attr(data-label);flex:0 0 68px;color:var(--dim);font-size:11.5px;font-weight:500;line-height:1.85;letter-spacing:.02em;
+  }
+  .data-table tbody td:last-child{padding-bottom:1px}
+  .data-table tbody td:first-child{padding-top:1px}
+  .checks-table tbody td.detail,.scan-table tbody td.path{display:block}
+  .checks-table tbody td.detail::before,.scan-table tbody td.path::before{display:block;margin-bottom:2px}
+  .data-table tbody td.placeholder{display:block;padding:24px 12px!important;text-align:center!important}
+  .data-table tbody td.placeholder::before{display:none}
+  .apps-table tbody td:last-child .btn{width:100%}
+  .cell-meta{flex-basis:100%;margin-top:0}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .spinner,.btn.is-loading::before{animation:none;opacity:.65}
+  .btn,.details>summary::before{transition:none}
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+          <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"></path>
+          <path d="M4.3 7.6L12 12l7.7-4.4"></path>
+          <path d="M12 12v9"></path>
+        </svg>
+      </div>
+      <div>
+        <h1>FPK 导出器</h1>
+        <p class="sub">把已安装的飞牛应用还原成 fnpack 工程并重新打包</p>
+      </div>
+    </div>
+    <span class="chip" id="base-info">接口前缀 /</span>
+  </header>
+
+  <noscript>
+    <div class="notice bad" role="alert">
+      <span class="notice-icon" aria-hidden="true">!</span>
+      <div class="notice-body"><div class="notice-title">需要启用 JavaScript</div><div class="notice-text">当前浏览器未启用脚本，无法读取应用列表或执行导出。</div></div>
+    </div>
+  </noscript>
+
+  <main>
+    <section class="card" aria-labelledby="title-apps">
+      <div class="card-head">
+        <div class="heading"><span class="step" aria-hidden="true">1</span><h2 id="title-apps">已安装应用</h2></div>
+        <div class="bar">
+          <button id="btn-refresh" class="btn" type="button">刷新列表</button>
+          <button id="btn-scan" class="btn ghost" type="button">扫描残留 .fpk</button>
+          <label class="check" for="chk-full"><input type="checkbox" id="chk-full"><span>全盘</span></label>
+        </div>
+      </div>
+      <p class="hint scan-hint">勾选「全盘」后，扫描会遍历所有存储卷，大容量磁盘可能需要较长时间。扫描只读取文件信息，不会修改或删除文件。</p>
+      <div id="env" class="env" role="status" aria-live="polite"><span class="env-placeholder">正在读取环境信息…</span></div>
+      <div id="env-alerts" class="env-alerts" aria-live="polite"></div>
+      <div class="table-wrap">
+        <table class="data-table apps-table">
+          <thead>
+            <tr>
+              <th scope="col">appname</th>
+              <th scope="col">名称</th>
+              <th scope="col">版本</th>
+              <th scope="col">来源</th>
+              <th scope="col">体积</th>
+              <th scope="col">target</th>
+              <th scope="col">操作</th>
+            </tr>
+          </thead>
+          <tbody id="apps">
+            <tr><td colspan="7" class="placeholder"><span class="spinner" aria-hidden="true"></span>加载中…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="title-result">
+      <div class="card-head">
+        <div class="heading"><span class="step" aria-hidden="true">2</span><h2 id="title-result">导出结果与自检</h2></div>
+      </div>
+      <div id="result" class="result" aria-live="polite">
+        <div class="empty-state">尚未导出。在上方选择一个应用，点击「导出」开始。</div>
+      </div>
+      <div id="build-panel" class="build-panel" hidden>
+        <div id="bld" class="build-status" aria-live="polite"></div>
+        <div id="download-row" class="download-row" hidden>
+          <button id="btn-download" class="btn success" type="button" hidden>下载 .fpk</button>
+          <span id="download-status" class="download-status" role="status" aria-live="polite"></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="title-scan">
+      <div class="card-head">
+        <div class="heading"><span class="step" aria-hidden="true">3</span><h2 id="title-scan">残留 .fpk 扫描</h2></div>
+      </div>
+      <div id="scan-result" class="scan-result" aria-live="polite">
+        <div class="empty-state">尚未扫描。点击上方「扫描残留 .fpk」查找安装后残留的原包。</div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="title-log">
+      <div class="card-head">
+        <div class="heading"><span class="step" aria-hidden="true">4</span><h2 id="title-log">运行日志</h2></div>
+        <div class="log-actions">
+          <span class="hint">每 5 秒自动刷新</span>
+          <button id="btn-log-refresh" class="btn ghost small" type="button">刷新日志</button>
+        </div>
+      </div>
+      <div id="log-status" class="log-error" role="status" aria-live="polite" hidden></div>
+      <pre id="log" class="log" tabindex="0" aria-label="运行日志">—</pre>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  // 应用在飞牛里挂在 /app/<appname> 下（统一网关）。写死 /api/xxx 会打到飞牛桌面，
+  // 拿回一坨 HTML。所以 base 必须从当前 location 推导，所有请求都相对它。
+  var APPNAME = "fnosfpkexport";
+  var BASE = (function () {
+    // 首选后端注入的声明值（来自 app/ui/config 的 gatewayPrefix）
+    if (typeof window.__APP_BASE__ === "string" && window.__APP_BASE__.length) {
+      return window.__APP_BASE__.replace(/\/+$/, "");
+    }
+    // 兜底：从当前路径里切出 /app/<appname>
+    var p = location.pathname.replace(/\/+$/, "");
+    var marker = "/app/" + APPNAME;
+    var i = p.indexOf(marker);
+    if (i >= 0) { return p.slice(0, i + marker.length); }
+    return "";
+  })();
+
+  function api(path) { return BASE + path; }
+
+  // ---------- DOM 小工具：所有服务端数据只经 textContent 写入，不拼接 HTML ----------
+  function clearNode(node) {
+    if (!node) { return; }
+    while (node.firstChild) { node.removeChild(node.firstChild); }
+  }
+
+  function make(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) { node.className = className; }
+    if (text !== undefined && text !== null) { node.textContent = String(text); }
+    return node;
+  }
+
+  function display(value, fallback) {
+    if (value === undefined || value === null || value === "") {
+      return fallback === undefined ? "—" : fallback;
+    }
+    return String(value);
+  }
+
+  function toLines(value) {
+    var out = [];
+    if (Array.isArray(value)) {
+      for (var i = 0; i < value.length; i++) {
+        if (value[i] === undefined || value[i] === null) { continue; }
+        var line = String(value[i]);
+        if (line.trim() !== "") { out.push(line); }
+      }
+      return out;
+    }
+    if (typeof value === "string" && value.trim() !== "") {
+      return value.split(/\r?\n/).filter(function (line) { return line.trim() !== ""; });
+    }
+    return out;
+  }
+
+  function toTextOutput(value) {
+    if (Array.isArray(value)) {
+      return value.map(function (item) { return item === undefined || item === null ? "" : String(item); }).join("\n");
+    }
+    if (value === undefined || value === null) { return ""; }
+    return String(value);
+  }
+
+  function formatSize(bytes) {
+    if (typeof bytes === "string" && bytes.trim() !== "") { bytes = Number(bytes); }
+    if (typeof bytes !== "number" || !isFinite(bytes) || bytes < 0) { return "—"; }
+    var units = ["B", "KB", "MB", "GB", "TB"];
+    var n = bytes;
+    var idx = 0;
+    while (n >= 1024 && idx < units.length - 1) { n = n / 1024; idx += 1; }
+    if (idx === 0) { return Math.round(n) + " B"; }
+    return n.toFixed(1) + " " + units[idx];
+  }
+
+  function formatTime(seconds) {
+    if (seconds === undefined || seconds === null || seconds === "") { return "—"; }
+    var n = Number(seconds);
+    if (!isFinite(n)) { return "—"; }
+    var dt = new Date(n * 1000);
+    if (isNaN(dt.getTime())) { return "—"; }
+    return dt.toLocaleString();
+  }
+
+  function friendlyError(err) {
+    if (err && typeof err.message === "string" && err.message) { return err.message; }
+    return String(err === undefined || err === null ? "未知错误" : err);
+  }
+
+  // ---------- 页面状态 ----------
+  var state = {
+    busy: null,          // null | "apps" | "scan" | "export:<name>" | "build" | "download"
+    scanFull: false,
+    current: null,       // 当前已导出的工程；切换导出对象或失败时清空
+    built: false,
+    buildFailed: false,
+    downloadReady: false, // 只有最近一次 build 返回 ok:true 后才为 true
+    logPending: 0
+  };
+  var logSeq = 0;
+
+  // ---------- 带令牌的 API 层 ----------
+  function ApiError(kind, message, status) {
+    this.name = "ApiError";
+    this.kind = kind;
+    this.message = message;
+    this.status = status || 0;
+    this.isApiError = true;
+  }
+  ApiError.prototype = Object.create(Error.prototype);
+  ApiError.prototype.constructor = ApiError;
+
+  function getToken() {
+    var token = window.__APP_TOKEN__;
+    if (typeof token !== "string" || token.length === 0) {
+      throw new ApiError(
+        "auth-missing",
+        "页面缺少访问令牌（window.__APP_TOKEN__），请求已取消。可能是网关缓存了旧页面或前后端版本不一致；请刷新页面，若仍出现请重启应用。"
+      );
+    }
+    return token;
+  }
+
+  // 所有 /api/* 请求（包括 GET 与下载）都经这里，统一附带同一个 CSRF 令牌头。
+  function apiFetch(path, options) {
+    options = options || {};
+    var headers = {
+      "Accept": options.accept || "application/json",
+      "X-FPK-Token": getToken()
+    };
+    return fetch(api(path), {
+      method: options.method || "GET",
+      headers: headers,
+      credentials: "same-origin",
+      cache: "no-store"
+    });
+  }
+
+  function looksLikeHtml(contentType, body) {
+    if (/text\/html|application\/xhtml\+xml/i.test(contentType || "")) { return true; }
+    return /^(?:<!doctype\s+html\b|<html[\s>]|<head[\s>]|<body[\s>])/i.test(body || "");
+  }
+
+  function htmlMismatchMessage(path, status) {
+    var where = "接口 " + api(path) + " 返回了 HTML 页面而不是 JSON（HTTP " + status + "）";
+    var prefix = BASE || "/";
+    if (status === 401 || status === 403) {
+      return "鉴权失败（HTTP " + status + "）：" + where + "。访问令牌可能已失效，或网关要求重新登录。请刷新页面重试；当前接口前缀：" + prefix + "。";
+    }
+    if (status === 405) {
+      return "请求方法不被接受（HTTP 405）：" + where + "。后端可能仍是只接受 GET 的旧版本，或网关没有转发 POST。请更新并重启应用后重试；当前接口前缀：" + prefix + "。";
+    }
+    return where + "。网关前缀可能没对上，或登录状态已失效。当前接口前缀：" + prefix + "。";
+  }
+
+  function httpError(status, data, bodyText, path, isHtml) {
+    if (isHtml) { return new ApiError("html", htmlMismatchMessage(path, status), status); }
+    var serverMsg = "";
+    if (data && typeof data === "object") {
+      var candidate = data.msg || data.error || data.message || "";
+      if (typeof candidate === "string") { serverMsg = candidate; }
+    }
+    if (!serverMsg && bodyText) { serverMsg = bodyText.replace(/\s+/g, " ").slice(0, 300); }
+    var suffix = serverMsg ? "（服务端信息：" + serverMsg + "）" : "";
+    if (status === 401) {
+      return new ApiError("http", "鉴权失败（HTTP 401）：X-FPK-Token 访问令牌缺失或已失效。请刷新页面重试；若仍失败，请重启应用以加载新版后端。" + suffix, status);
+    }
+    if (status === 403) {
+      return new ApiError("http", "访问被拒绝（HTTP 403）：当前页面没有调用该接口的权限。" + suffix, status);
+    }
+    if (status === 405) {
+      return new ApiError("http", "请求方法不被接受（HTTP 405）：接口 " + api(path) + " 未接受本次 POST 请求。后端可能仍是只接受 GET 的旧版本，或网关未转发 POST。请更新并重启应用后重试。" + suffix, status);
+    }
+    if (status === 404) {
+      return new ApiError("http", "接口或资源不存在（HTTP 404）：" + api(path) + (serverMsg ? "（" + serverMsg + "）" : "") + "。请确认网关前缀与后端版本。", status);
+    }
+    if (status === 400) {
+      return new ApiError("http", "请求被拒绝（HTTP 400）：" + (serverMsg || "参数不正确。"), status);
+    }
+    if (status >= 500) {
+      return new ApiError("http", "服务器内部错误（HTTP " + status + "）：" + (serverMsg || "后端处理请求时出错，请查看运行日志。"), status);
+    }
+    return new ApiError("http", "请求失败（HTTP " + status + "）" + (serverMsg ? "：" + serverMsg : "。"), status);
+  }
+
+  async function apiJson(path, options) {
+    options = options || {};
+    var method = options.method || "GET";
+    var res;
+    try {
+      res = await apiFetch(path, options);
+    } catch (err) {
+      if (err && err.isApiError) { throw err; }
+      throw new ApiError("network", "网络请求失败：未收到 " + method + " " + api(path) + " 的响应（" + friendlyError(err) + "）。请确认应用服务正在运行，且当前页面是通过应用网关打开的。");
+    }
+    var contentType = "";
+    try {
+      contentType = (res.headers && typeof res.headers.get === "function" ? res.headers.get("content-type") : "") || "";
+    } catch (ignore) {}
+    var raw;
+    try {
+      raw = await res.text();
+    } catch (err) {
+      throw new ApiError("read", "读取接口响应失败（HTTP " + res.status + "）：" + friendlyError(err), res.status);
+    }
+    var body = raw.replace(/^\uFEFF/, "").trim();
+    var isHtml = looksLikeHtml(contentType, body);
+    var data = null;
+    if (!isHtml && body) {
+      try { data = JSON.parse(body); } catch (ignore) { data = null; }
+    }
+    if (!res.ok) { throw httpError(res.status, data, isHtml ? "" : body, path, isHtml); }
+    if (isHtml) { throw new ApiError("html", htmlMismatchMessage(path, res.status), res.status); }
+    if (!body) { throw new ApiError("empty", "接口 " + api(path) + " 返回了空响应（HTTP " + res.status + "），请确认后端版本与网关配置。", res.status); }
+    if (data === null) {
+      var snippet = body.length > 200 ? body.slice(0, 200) + "…" : body;
+      throw new ApiError("json", "接口 " + api(path) + " 返回的内容不是有效 JSON（HTTP " + res.status + "）：" + snippet, res.status);
+    }
+    return data;
+  }
+
+  // ---------- 可复用的展示组件 ----------
+  function makeStateBox(kind, title, detail) {
+    var box = make("div", "state-box " + kind);
+    box.setAttribute("role", kind === "error" ? "alert" : "status");
+    if (kind === "loading") {
+      var spinner = make("span", "spinner");
+      spinner.setAttribute("aria-hidden", "true");
+      box.appendChild(spinner);
+    } else {
+      var icon = make("span", "state-icon", kind === "info" ? "i" : "!");
+      icon.setAttribute("aria-hidden", "true");
+      box.appendChild(icon);
+    }
+    var body = make("div", "state-body");
+    body.appendChild(make("div", "state-title", title));
+    if (detail) { body.appendChild(make("div", "state-detail", detail)); }
+    box.appendChild(body);
+    return box;
+  }
+
+  function makeNotice(kind, title, body) {
+    var box = make("div", "notice " + kind);
+    box.setAttribute("role", kind === "bad" ? "alert" : "status");
+    var icon = make("span", "notice-icon", kind === "info" ? "i" : "!");
+    icon.setAttribute("aria-hidden", "true");
+    box.appendChild(icon);
+    var content = make("div", "notice-body");
+    content.appendChild(make("div", "notice-title", title));
+    if (Array.isArray(body)) {
+      var list = make("ul", "notice-list");
+      for (var i = 0; i < body.length; i++) { list.appendChild(make("li", null, body[i])); }
+      content.appendChild(list);
+    } else if (body) {
+      content.appendChild(make("div", "notice-text", body));
+    }
+    box.appendChild(content);
+    return box;
+  }
+
+  function makeMetaChip(label, value, tone) {
+    var chip = make("span", "meta-chip" + (tone ? " " + tone : ""));
+    var dot = make("span", "dot");
+    dot.setAttribute("aria-hidden", "true");
+    chip.appendChild(dot);
+    chip.appendChild(make("span", "meta-label", label));
+    chip.appendChild(make("span", "meta-value", value));
+    return chip;
+  }
+
+  function appendFact(parent, label, value, wide, mono) {
+    var item = make("div", "fact" + (wide ? " wide" : ""));
+    item.appendChild(make("div", "fact-label", label));
+    item.appendChild(make("div", "fact-value" + (mono ? " mono" : ""), value));
+    parent.appendChild(item);
+  }
+
+  function setDownloadStatus(kind, text) {
+    var el = $("download-status");
+    if (!el) { return; }
+    el.className = "download-status" + (kind ? " " + kind : "");
+    el.textContent = text || "";
+  }
+
+  function setLogError(message) {
+    var el = $("log-status");
+    if (!el) { return; }
+    el.textContent = message || "";
+    el.hidden = !message;
+  }
+
+  // 统一刷新按钮的禁用态、加载文案与下载可见性。
+  function syncBusyUi() {
+    var busy = state.busy;
+    var anyBusy = !!busy;
+
+    var exportButtons = document.querySelectorAll(".act-export");
+    for (var i = 0; i < exportButtons.length; i++) {
+      var eb = exportButtons[i];
+      var name = eb.getAttribute("data-name") || "";
+      var exporting = busy === "export:" + name;
+      eb.disabled = anyBusy;
+      eb.classList.toggle("is-loading", exporting);
+      eb.textContent = exporting ? "导出中…" : "导出";
+      eb.setAttribute("aria-busy", exporting ? "true" : "false");
+    }
+
+    var rb = $("btn-refresh");
+    if (rb) {
+      var refreshing = busy === "apps";
+      rb.disabled = anyBusy;
+      rb.classList.toggle("is-loading", refreshing);
+      rb.textContent = refreshing ? "刷新中…" : "刷新列表";
+      rb.setAttribute("aria-busy", refreshing ? "true" : "false");
+    }
+
+    var sb = $("btn-scan");
+    if (sb) {
+      var scanning = busy === "scan";
+      sb.disabled = anyBusy;
+      sb.classList.toggle("is-loading", scanning);
+      sb.textContent = scanning ? (state.scanFull ? "全盘扫描中…" : "扫描中…") : "扫描残留 .fpk";
+      sb.setAttribute("aria-busy", scanning ? "true" : "false");
+    }
+
+    var cf = $("chk-full");
+    if (cf) { cf.disabled = anyBusy; }
+
+    var bb = $("btn-build");
+    if (bb) {
+      var building = busy === "build";
+      bb.disabled = anyBusy || !(state.current && state.current.canBuild);
+      bb.classList.toggle("is-loading", building);
+      bb.textContent = building ? "打包中…" : (state.buildFailed ? "重试打包" : "打包为 .fpk");
+      bb.setAttribute("aria-busy", building ? "true" : "false");
+    }
+
+    var dl = $("btn-download");
+    var row = $("download-row");
+    var showDownload = state.downloadReady === true;
+    if (dl) {
+      var downloading = busy === "download";
+      dl.hidden = !showDownload;
+      dl.disabled = anyBusy || !showDownload;
+      dl.classList.toggle("is-loading", downloading);
+      dl.textContent = downloading ? "正在准备下载…" : "下载 .fpk";
+      dl.setAttribute("aria-busy", downloading ? "true" : "false");
+    }
+    if (row) { row.hidden = !showDownload; }
+
+    var lb = $("btn-log-refresh");
+    if (lb) {
+      var logging = state.logPending > 0;
+      lb.disabled = logging;
+      lb.classList.toggle("is-loading", logging);
+      lb.textContent = logging ? "刷新中…" : "刷新日志";
+      lb.setAttribute("aria-busy", logging ? "true" : "false");
+    }
+  }
+
+  // ---------- 1. 应用列表与环境 ----------
+  function renderEnvUnavailable() {
+    var env = $("env");
+    var alerts = $("env-alerts");
+    clearNode(env);
+    clearNode(alerts);
+    if (env) { env.appendChild(make("span", "env-placeholder", "环境信息暂不可用")); }
+  }
+
+  function renderEnv(data) {
+    var env = $("env");
+    var alerts = $("env-alerts");
+    clearNode(env);
+    clearNode(alerts);
+    env.appendChild(makeMetaChip("输出目录", display(data.outdir), ""));
+
+    var supported = data.fnpackSupported !== false;
+    var infoText = "";
+    if (typeof data.fnpackInfo === "string" && data.fnpackInfo.trim() !== "") { infoText = data.fnpackInfo.trim(); }
+    else if (typeof data.fnpack === "string" && data.fnpack.trim() !== "") { infoText = data.fnpack.trim(); }
+
+    var fnValue = "—";
+    var tone = "";
+    if (data.fnpackReady === false) {
+      // fnpackReady 仅表示「本机已发现并验证可执行的 fnpack」；受支持的架构会在打包时自动准备。
+      tone = supported ? "warn" : "bad";
+      fnValue = supported ? "未就绪 · 打包时自动准备" : "未就绪 · 当前架构不受支持";
+    } else if (data.fnpackReady === true) {
+      tone = supported ? "ok" : "warn";
+      fnValue = infoText || "已就绪";
+    } else if (infoText) {
+      // 兼容尚未提供 fnpackReady 的后端：只展示信息，不推断为错误。
+      tone = supported ? "ok" : "warn";
+      fnValue = infoText;
+    } else if (data.fnpack) {
+      tone = supported ? "ok" : "warn";
+      fnValue = "已就绪";
+    } else {
+      tone = "warn";
+      fnValue = "状态未知";
+    }
+    env.appendChild(makeMetaChip("fnpack", fnValue, tone));
+
+    if (data.fnpackReady === false) {
+      if (!supported) {
+        alerts.appendChild(makeNotice("bad", "当前 CPU 架构不受支持，fnpack 尚未就绪", (infoText ? infoText + "。" : "") + "仍可导出工程并查看自检结果，但可能无法完成打包。"));
+      } else {
+        alerts.appendChild(makeNotice("warn", "本机 fnpack 尚未就绪", (infoText ? infoText + "。" : "") + "仍可导出工程并查看自检结果；点击打包时，后端会自动下载并校验 fnpack（需要可访问外网）。"));
+      }
+    }
+    if (!supported) {
+      alerts.appendChild(makeNotice("warn", "fnpack 兼容性提示", "当前 CPU 架构不在固定 fnpack 下载支持范围内。若本机已配置可用 fnpack 仍可尝试打包；旧版或不支持新版参数的 fnpack 会走兼容降级，产物可能未签名，请留意打包结果中的提示与警告。"));
+    }
+  }
+
+  function renderAppsLoading() {
+    var host = $("apps");
+    clearNode(host);
+    var tr = make("tr", "state-row");
+    var td = make("td", "placeholder");
+    td.colSpan = 7;
+    var spinner = make("span", "spinner");
+    spinner.setAttribute("aria-hidden", "true");
+    td.appendChild(spinner);
+    td.appendChild(document.createTextNode("加载中…"));
+    tr.appendChild(td);
+    host.appendChild(tr);
+  }
+
+  function renderAppsError(err) {
+    renderEnvUnavailable();
+    var host = $("apps");
+    clearNode(host);
+    var tr = make("tr", "state-row");
+    var td = make("td", "placeholder error", "读取应用列表失败：" + friendlyError(err));
+    td.colSpan = 7;
+    td.setAttribute("role", "alert");
+    tr.appendChild(td);
+    host.appendChild(tr);
+  }
+
+  function renderApps(data) {
+    renderEnv(data);
+    var host = $("apps");
+    clearNode(host);
+    if (!data.apps.length) {
+      var emptyTr = make("tr", "state-row");
+      var emptyTd = make("td", "placeholder", "没有发现可导出的应用。请确认应用已正确安装。");
+      emptyTd.colSpan = 7;
+      emptyTr.appendChild(emptyTd);
+      host.appendChild(emptyTr);
+      syncBusyUi();
+      return;
+    }
+    for (var i = 0; i < data.apps.length; i++) {
+      var raw = data.apps[i];
+      var a = raw && typeof raw === "object" ? raw : {};
+      var dir = a.dir === undefined || a.dir === null ? "" : String(a.dir);
+      var label = display(a.display_name, dir || "—");
+      var tr = document.createElement("tr");
+
+      tr.appendChild(make("td", "mono strong", dir || "—"));
+      tr.appendChild(make("td", null, label));
+      tr.appendChild(make("td", "mono", display(a.version)));
+
+      var srcTd = make("td");
+      srcTd.appendChild(make("span", "tag", display(a.source)));
+      var extras = [];
+      if (a.platform) { extras.push("平台 " + String(a.platform)); }
+      if (a.install_type) { extras.push("安装方式 " + String(a.install_type)); }
+      if (a.vol) { extras.push(String(a.vol)); }
+      if (extras.length) { srcTd.appendChild(make("div", "cell-meta", extras.join(" · "))); }
+      tr.appendChild(srcTd);
+
+      tr.appendChild(make("td", "mono", formatSize(a.target_size)));
+      var targetTd = make("td");
+      targetTd.appendChild(make("span", "tag " + (a.target_ok ? "ok" : "bad"), a.target_ok ? "ok" : "缺失"));
+      tr.appendChild(targetTd);
+
+      var actionTd = make("td");
+      if (dir) {
+        var btn = make("button", "btn small act-export", "导出");
+        btn.type = "button";
+        btn.setAttribute("data-name", dir);
+        btn.setAttribute("aria-label", "导出 " + label);
+        btn.addEventListener("click", (function (appDir, appLabel) {
+          return function () { doExport(appDir, appLabel); };
+        })(dir, label));
+        actionTd.appendChild(btn);
+      } else {
+        actionTd.appendChild(document.createTextNode("—"));
+      }
+      tr.appendChild(actionTd);
+      var appLabels = ["appname", "名称", "版本", "来源", "体积", "target", "操作"];
+      for (var c = 0; c < tr.children.length; c++) { tr.children[c].setAttribute("data-label", appLabels[c]); }
+      host.appendChild(tr);
+    }
+    syncBusyUi();
+  }
+
+  async function loadApps() {
+    if (state.busy) { return; }
+    state.busy = "apps";
+    syncBusyUi();
+    renderAppsLoading();
+    try {
+      var d = await apiJson("/api/apps", { method: "GET" });
+      if (!d || typeof d !== "object" || Array.isArray(d) || !Array.isArray(d.apps)) {
+        var why = d && typeof d === "object" && (d.msg || d.error);
+        throw new Error(why ? String(why) : "应用列表响应格式异常：缺少 apps 列表。");
+      }
+      renderApps(d);
+    } catch (err) {
+      renderAppsError(err);
+    } finally {
+      state.busy = null;
+      syncBusyUi();
+    }
+  }
+
+  // ---------- 2. 导出、自检、打包与下载 ----------
+  function hideBuildPanel() {
+    var panel = $("build-panel");
+    if (panel) { panel.hidden = true; }
+    clearNode($("bld"));
+    var row = $("download-row");
+    if (row) { row.hidden = true; }
+    var dl = $("btn-download");
+    if (dl) { dl.hidden = true; }
+    setDownloadStatus("", "");
+  }
+
+  function showBuildPanel() {
+    var panel = $("build-panel");
+    if (panel) { panel.hidden = false; }
+  }
+
+  function renderResultMessage(kind, title, detail) {
+    var host = $("result");
+    clearNode(host);
+    host.appendChild(makeStateBox(kind, title, detail));
+  }
+
+  function renderExportResult(d, name, label) {
+    var host = $("result");
+    clearNode(host);
+    var checks = d.checks;
+    var passed = 0;
+    var blockingFailures = 0;
+    var nonBlockingWarnings = 0;
+    for (var i = 0; i < checks.length; i++) {
+      var raw = checks[i];
+      var c = raw && typeof raw === "object" ? raw : {};
+      if (c.ok === true) { passed += 1; }
+      else if (c.blocking === false) { nonBlockingWarnings += 1; }
+      else { blockingFailures += 1; }
+    }
+    var overallOk = d.ok === true && blockingFailures === 0;
+
+    var summary = make("div", "summary");
+    var top = make("div", "summary-top");
+    top.appendChild(make("span", "tag " + (overallOk ? "ok" : "bad"), overallOk ? "自检通过" : "存在阻断项"));
+    top.appendChild(make("span", "summary-app", label || name));
+    if (label && name && label !== name) { top.appendChild(make("span", "tag", name)); }
+    summary.appendChild(top);
+
+    var facts = make("div", "facts");
+    appendFact(facts, "工程目录", display(d.proj), true, true);
+    appendFact(facts, "工程体积", formatSize(d.size), false, false);
+    appendFact(facts, "自检结果", passed + " / " + checks.length + " 项通过" + (nonBlockingWarnings ? " · " + nonBlockingWarnings + " 项提示" : ""), false, false);
+    summary.appendChild(facts);
+    host.appendChild(summary);
+
+    if (!overallOk) {
+      var blockedMsg = blockingFailures > 0
+        ? "存在 " + blockingFailures + " 项阻断项。请先处理下方标记为「失败」的检查项，再重新导出；当前工程暂不提供打包和下载。"
+        : "后端返回导出未通过，请查看自检明细与运行日志。";
+      host.appendChild(makeNotice("bad", "导出未通过自检", blockedMsg));
+    } else if (nonBlockingWarnings > 0) {
+      host.appendChild(makeNotice("warn", "有 " + nonBlockingWarnings + " 项非阻断提示", "这些提示不会阻止打包，但建议先查看下方自检明细。"));
+    }
+
+    if (checks.length) {
+      host.appendChild(make("div", "section-label", "自检明细（" + checks.length + " 项）"));
+      var wrap = make("div", "table-wrap");
+      var table = make("table", "data-table checks-table");
+      var thead = document.createElement("thead");
+      var headTr = document.createElement("tr");
+      var headers = ["检查项", "结果", "详情"];
+      for (var h = 0; h < headers.length; h++) {
+        var th = make("th", null, headers[h]);
+        th.setAttribute("scope", "col");
+        headTr.appendChild(th);
+      }
+      thead.appendChild(headTr);
+      table.appendChild(thead);
+      var tbody = document.createElement("tbody");
+      for (var j = 0; j < checks.length; j++) {
+        var item = checks[j] && typeof checks[j] === "object" ? checks[j] : {};
+        var tr = document.createElement("tr");
+        tr.appendChild(make("td", "strong", display(item.name)));
+        var markTd = make("td");
+        var ok = item.ok === true;
+        var blocking = item.blocking !== false;
+        var markClass = ok ? "ok" : (blocking ? "bad" : "warn");
+        var markText = ok ? "通过" : (blocking ? "失败" : "注意");
+        markTd.appendChild(make("span", "tag " + markClass, markText));
+        tr.appendChild(markTd);
+        tr.appendChild(make("td", "mono detail", display(item.detail)));
+        tr.children[0].setAttribute("data-label", "检查项");
+        tr.children[1].setAttribute("data-label", "结果");
+        tr.children[2].setAttribute("data-label", "详情");
+        tbody.appendChild(tr);
+      }
+      table.appendChild(tbody);
+      wrap.appendChild(table);
+      host.appendChild(wrap);
+    }
+
+    var logLines = toLines(d.log);
+    if (logLines.length) {
+      var details = make("details", "details");
+      details.appendChild(make("summary", null, "导出过程日志（" + logLines.length + " 行）"));
+      details.appendChild(make("pre", "log", logLines.join("\n")));
+      host.appendChild(details);
+    }
+
+    return {
+      name: name,
+      label: label || name,
+      proj: d.proj,
+      size: d.size,
+      checks: checks,
+      exportOk: overallOk,
+      canBuild: overallOk,
+      blockingFailures: blockingFailures,
+      nonBlockingWarnings: nonBlockingWarnings
+    };
+  }
+
+  function renderBuildLoading(label) {
+    showBuildPanel();
+    var host = $("bld");
+    clearNode(host);
+    var box = make("div", "build-box loading");
+    var spinner = make("span", "spinner");
+    spinner.setAttribute("aria-hidden", "true");
+    box.appendChild(spinner);
+    var main = make("div", "build-box-main");
+    main.appendChild(make("div", "build-head", "正在打包为 .fpk…"));
+    main.appendChild(make("div", "build-desc", "正在调用 fnpack 生成「" + (label || "") + "」的安装包，请耐心等待，不要关闭页面。"));
+    box.appendChild(main);
+    host.appendChild(box);
+  }
+
+  function renderBuildReady() {
+    showBuildPanel();
+    var host = $("bld");
+    clearNode(host);
+    var box = make("div", "build-box ready");
+    var main = make("div", "build-box-main");
+    var head = make("div", "build-head");
+    head.appendChild(make("span", "tag ok", "可以打包"));
+    head.appendChild(make("span", "build-title", "工程已就绪"));
+    main.appendChild(head);
+    main.appendChild(make("div", "build-desc", state.buildFailed ? "上一次打包未成功，可检查输出与运行日志后重试。" : "将调用服务端 fnpack 生成 .fpk，打包成功后才会显示下载按钮。"));
+    box.appendChild(main);
+    var btn = make("button", "btn act-build", state.buildFailed ? "重试打包" : "打包为 .fpk");
+    btn.type = "button";
+    btn.id = "btn-build";
+    btn.setAttribute("data-name", state.current ? state.current.name : "");
+    btn.addEventListener("click", function () { doBuild(); });
+    box.appendChild(btn);
+    host.appendChild(box);
+    syncBusyUi();
+  }
+
+  function renderBuildBlocked() {
+    showBuildPanel();
+    var host = $("bld");
+    clearNode(host);
+    var box = make("div", "build-box blocked");
+    var main = make("div", "build-box-main");
+    var head = make("div", "build-head");
+    head.appendChild(make("span", "tag warn", "暂不可打包"));
+    head.appendChild(make("span", "build-title", "请先处理阻断项"));
+    main.appendChild(head);
+    main.appendChild(make("div", "build-desc", "导出结果存在阻断项，请先处理自检表中标记为「失败」的项目，再重新导出。"));
+    box.appendChild(main);
+    host.appendChild(box);
+  }
+
+  function collectBuildWarnings(build) {
+    var warnings = toLines(build.notes);
+    var caps = build.caps && typeof build.caps === "object" ? build.caps : null;
+    if (caps && caps.nosign === false) {
+      var mentioned = warnings.some(function (line) { return /nosign|未签名|无签名|旧版|降级/i.test(line); });
+      if (!mentioned) {
+        warnings.unshift("当前 fnpack 不支持 --nosign（旧版），将按无签名兼容方式打包，产物可能未签名，请谨慎安装。");
+      }
+    }
+    return warnings;
+  }
+
+  function renderBuildResult(build, ctx) {
+    var b = build && typeof build === "object" && !Array.isArray(build) ? build : {};
+    showBuildPanel();
+    var host = $("bld");
+    clearNode(host);
+
+    // 警告永远排在最前，成功与失败都保留，确保降级/未签名提示不会被忽略。
+    var warnings = collectBuildWarnings(b);
+    if (warnings.length) {
+      var warningBox = makeNotice("warn", "打包提示与警告 · 请先阅读", warnings);
+      warningBox.classList.add("build-warning");
+      warningBox.setAttribute("role", "alert");
+      host.appendChild(warningBox);
+    }
+
+    var buildOk = b.ok === true && typeof b.fpk === "string" && b.fpk.trim() !== "";
+    var missingArtifact = b.ok === true && !buildOk;
+    if (buildOk) {
+      state.built = true;
+      state.buildFailed = false;
+      state.downloadReady = true;
+      if (state.current) { state.current.canBuild = false; }
+      setDownloadStatus("", "");
+
+      var box = make("div", "build-box success stacked");
+      var head = make("div", "build-head");
+      head.appendChild(make("span", "tag ok", "打包成功"));
+      head.appendChild(make("span", "build-title", "已生成 .fpk 安装包"));
+      box.appendChild(head);
+      box.appendChild(make("div", "build-desc", warnings.length ? "安装包已生成，但请先阅读上方警告，确认后再安装或分发。" : "安装包已生成，现在可以下载。"));
+
+      var facts = make("div", "facts");
+      appendFact(facts, "产物文件", display(b.fpk), true, true);
+      var tool = display(b.tool);
+      var version = b.caps && typeof b.caps === "object" && b.caps.version ? String(b.caps.version) : "";
+      if (tool !== "—" && version && tool.indexOf(version) === -1) { tool += " · " + version; }
+      else if (tool === "—" && version) { tool = version; }
+      appendFact(facts, "打包工具", tool, true, true);
+      appendFact(facts, "退出码", display(b.rc), false, true);
+      box.appendChild(facts);
+      host.appendChild(box);
+    } else {
+      state.built = false;
+      state.buildFailed = true;
+      state.downloadReady = false;
+      if (state.current) { state.current.canBuild = state.current.exportOk === true; }
+      setDownloadStatus("", "");
+
+      var failBox = make("div", "build-box failure stacked");
+      var failHead = make("div", "build-head");
+      failHead.appendChild(make("span", "tag bad", missingArtifact ? "打包结果异常" : "打包失败"));
+      if (b.rc !== undefined && b.rc !== null) { failHead.appendChild(make("span", "build-rc mono", "退出码 " + display(b.rc))); }
+      failBox.appendChild(failHead);
+
+      var msg = missingArtifact
+        ? "后端报告打包成功，但没有返回 .fpk 产物路径，下载入口保持关闭。请重试打包或查看运行日志。"
+        : (b.msg ? String(b.msg) : "");
+      if (msg) { failBox.appendChild(make("div", "build-desc build-error-msg", msg)); }
+      var output = toTextOutput(b.output);
+      if (output) {
+        if (output.length > 4000) { output = "…（仅显示最后 4000 个字符）\n" + output.slice(-4000); }
+        failBox.appendChild(make("pre", "log error-log", output));
+      } else if (!msg) {
+        failBox.appendChild(make("div", "build-desc build-error-msg", "fnpack 未返回可用产物，请查看运行日志后重试。"));
+      }
+      if (b.tool) { failBox.appendChild(make("div", "build-desc", "打包工具：" + display(b.tool))); }
+      if (state.current && state.current.canBuild) {
+        var retryBtn = make("button", "btn act-build", "重试打包");
+        retryBtn.type = "button";
+        retryBtn.id = "btn-build";
+        retryBtn.setAttribute("data-name", state.current.name);
+        retryBtn.addEventListener("click", function () { doBuild(); });
+        failBox.appendChild(retryBtn);
+      }
+      host.appendChild(failBox);
+    }
+    syncBusyUi();
+  }
+
+  async function doExport(name, label) {
+    if (state.busy) { return; }
+    var appDir = name === undefined || name === null ? "" : String(name);
+    if (!appDir) { return; }
+    var appLabel = label ? String(label) : appDir;
+
+    // 开始新的导出立即作废旧工程的下载资格与打包状态。
+    state.current = null;
+    state.built = false;
+    state.buildFailed = false;
+    state.downloadReady = false;
+    state.busy = "export:" + appDir;
+    hideBuildPanel();
+    syncBusyUi();
+    renderResultMessage("loading", "正在导出「" + appLabel + "」…", "正在复制应用文件并执行自检，请稍候。");
+
+    try {
+      var d = await apiJson("/api/export?name=" + encodeURIComponent(appDir), { method: "POST" });
+      if (!d || typeof d !== "object" || Array.isArray(d)) { throw new Error("导出接口返回了异常数据。"); }
+      if (!Array.isArray(d.checks)) {
+        throw new Error(d.msg || d.error || "导出失败：后端没有返回自检结果。");
+      }
+      var current = renderExportResult(d, appDir, appLabel);
+      state.current = current;
+      if (d.build && typeof d.build === "object" && !Array.isArray(d.build)) {
+        renderBuildResult(d.build, current);
+      } else if (current.canBuild) {
+        renderBuildReady();
+      } else {
+        renderBuildBlocked();
+      }
+    } catch (err) {
+      state.current = null;
+      state.built = false;
+      state.downloadReady = false;
+      renderResultMessage("error", "导出失败", friendlyError(err));
+      hideBuildPanel();
+    } finally {
+      state.busy = null;
+      syncBusyUi();
+      refreshLog();
+    }
+  }
+
+  async function doBuild() {
+    if (state.busy) { return; }
+    var ctx = state.current;
+    if (!ctx || !ctx.canBuild) { return; }
+    var name = ctx.name;
+
+    // 打包一开始就撤销上一次成功产物对应的下载入口，直到本次 build 成功。
+    state.built = false;
+    state.buildFailed = false;
+    state.downloadReady = false;
+    state.busy = "build";
+    setDownloadStatus("", "");
+    syncBusyUi();
+    renderBuildLoading(ctx.label);
+
+    try {
+      var d = await apiJson("/api/build?name=" + encodeURIComponent(name), { method: "POST" });
+      if (!d || typeof d !== "object" || Array.isArray(d)) { throw new Error("打包接口返回了异常数据。"); }
+      renderBuildResult(d, ctx);
+    } catch (err) {
+      renderBuildResult({ ok: false, msg: friendlyError(err), output: "", notes: [] }, ctx);
+    } finally {
+      state.busy = null;
+      syncBusyUi();
+      refreshLog();
+    }
+  }
+
+  function safeFilename(value, fallback) {
+    var s = String(value === undefined || value === null ? "" : value)
+      .replace(/[\u0000-\u001f\u007f]/g, "")
+      .replace(/[\\/:*?"<>|]/g, "_")
+      .replace(/^\.+/, "")
+      .trim();
+    if (s.length > 180) { s = s.slice(0, 180); }
+    return s || fallback;
+  }
+
+  function filenameFromDisposition(header) {
+    if (!header) { return ""; }
+    var star = /filename\*\s*=\s*([^;]+)/i.exec(header);
+    if (star) {
+      var raw = star[1].trim().replace(/^"|"$/g, "");
+      var sep = raw.indexOf("''");
+      if (sep >= 0) { raw = raw.slice(sep + 2); }
+      try { raw = decodeURIComponent(raw); } catch (ignore) {}
+      raw = safeFilename(raw, "");
+      if (raw) { return raw; }
+    }
+    var plain = /filename\s*=\s*(?:"((?:\\.|[^"])*)"|([^;]+))/i.exec(header);
+    if (plain) {
+      var value = plain[1] !== undefined ? plain[1] : plain[2];
+      value = String(value || "").trim().replace(/\\(.)/g, "$1");
+      try { value = decodeURIComponent(value); } catch (ignore) {}
+      value = safeFilename(value, "");
+      if (value) { return value; }
+    }
+    return "";
+  }
+
+  async function doDownload() {
+    if (state.busy || !state.downloadReady || !state.current) { return; }
+    var name = state.current.name;
+    var path = "/api/download?name=" + encodeURIComponent(name);
+    state.busy = "download";
+    syncBusyUi();
+    setDownloadStatus("", "正在准备下载…");
+
+    var objectUrl = "";
+    var anchor = null;
+    var URLApi = window.URL || window.webkitURL;
+    try {
+      var res;
+      try {
+        res = await apiFetch(path, { method: "GET", accept: "application/octet-stream" });
+      } catch (err) {
+        if (err && err.isApiError) { throw err; }
+        throw new ApiError("network", "网络请求未完成：" + friendlyError(err) + "。请检查应用服务后重试。");
+      }
+      var contentType = "";
+      try {
+        contentType = (res.headers && typeof res.headers.get === "function" ? res.headers.get("content-type") : "") || "";
+      } catch (ignore) {}
+
+      if (!res.ok) {
+        var errRaw = "";
+        try { errRaw = await res.text(); } catch (ignore) {}
+        var errBody = errRaw.replace(/^\uFEFF/, "").trim();
+        var errHtml = looksLikeHtml(contentType, errBody);
+        var errData = null;
+        if (!errHtml && errBody) { try { errData = JSON.parse(errBody); } catch (ignore) {} }
+        throw httpError(res.status, errData, errHtml ? "" : errBody, path, errHtml);
+      }
+
+      if (/text\/html|application\/xhtml\+xml|application\/json/i.test(contentType)) {
+        var textBody = "";
+        try { textBody = (await res.text()).replace(/^\uFEFF/, "").trim(); } catch (ignore) {}
+        if (/text\/html|application\/xhtml\+xml/i.test(contentType) || looksLikeHtml(contentType, textBody)) {
+          throw new ApiError("html", htmlMismatchMessage(path, res.status), res.status);
+        }
+        var parsed = null;
+        try { parsed = JSON.parse(textBody); } catch (ignore) {}
+        var reason = parsed && typeof parsed === "object" ? (parsed.msg || parsed.error || parsed.message || "") : "";
+        if (reason && !/[。.!！?？]$/.test(reason)) { reason += "。"; }
+        throw new ApiError("download", "下载接口返回了 JSON 而不是 .fpk 文件" + (reason ? "：" + reason : "。") + "请刷新页面后重试。", res.status);
+      }
+
+      var blob;
+      try {
+        blob = await res.blob();
+      } catch (err) {
+        throw new ApiError("download", "读取下载内容失败：" + friendlyError(err));
+      }
+      if (!blob || typeof blob.size !== "number" || blob.size === 0) {
+        throw new ApiError("download", "服务器返回了空文件，请重新打包后再试。");
+      }
+      if (typeof blob.slice === "function") {
+        var headText = "";
+        try { headText = await blob.slice(0, 512).text(); } catch (ignore) {}
+        if (looksLikeHtml("", headText.replace(/^\uFEFF/, "").trim())) {
+          throw new ApiError("html", htmlMismatchMessage(path, res.status), res.status);
+        }
+      }
+
+      var disposition = "";
+      try {
+        disposition = (res.headers && typeof res.headers.get === "function" ? res.headers.get("content-disposition") : "") || "";
+      } catch (ignore) {}
+      var filename = filenameFromDisposition(disposition) || (safeFilename(name, "package") + ".fpk");
+
+      if (!URLApi || typeof URLApi.createObjectURL !== "function") {
+        throw new ApiError("download", "当前浏览器环境不支持 Blob 下载。");
+      }
+      objectUrl = URLApi.createObjectURL(blob);
+      anchor = document.createElement("a");
+      anchor.href = objectUrl;
+      anchor.download = filename;
+      anchor.rel = "noopener";
+      anchor.style.display = "none";
+      document.body.appendChild(anchor);
+      anchor.click();
+      setDownloadStatus("ok", "已开始下载：" + filename + "（" + formatSize(blob.size) + "）");
+    } catch (err) {
+      setDownloadStatus("error", "下载失败：" + friendlyError(err));
+    } finally {
+      if (anchor && anchor.parentNode) { anchor.parentNode.removeChild(anchor); }
+      if (objectUrl) {
+        setTimeout(function () {
+          try { URLApi.revokeObjectURL(objectUrl); } catch (ignore) {}
+        }, 1000);
+      }
+      state.busy = null;
+      syncBusyUi();
+    }
+  }
+
+  // ---------- 3. 残留 .fpk 扫描 ----------
+  function renderScanLoading(full) {
+    var host = $("scan-result");
+    clearNode(host);
+    host.appendChild(makeStateBox(
+      "loading",
+      full ? "全盘扫描中…" : "正在扫描残留 .fpk…",
+      full ? "正在遍历所有存储卷，大容量磁盘可能需要较长时间，请稍候。" : "正在检查应用相关目录，请稍候。"
+    ));
+  }
+
+  function renderScanError(err, full) {
+    var host = $("scan-result");
+    clearNode(host);
+    host.appendChild(makeStateBox(
+      "error",
+      "扫描请求失败" + (full ? "（全盘）" : ""),
+      friendlyError(err) + "\n请求失败不代表没有残留包，请排除问题后重试。"
+    ));
+  }
+
+  function renderScanResult(d, requestedFull) {
+    var host = $("scan-result");
+    clearNode(host);
+    var full = d.full === undefined ? requestedFull : !!d.full;
+    var hits = Array.isArray(d.hits) ? d.hits : [];
+    var truncated = d.truncated === true;
+
+    if (truncated) {
+      host.appendChild(makeNotice("warn", "扫描已截断，结果可能不完整", "扫描超时或命中数量达到上限，未列出的内容不代表磁盘上不存在残留的 .fpk。"));
+    }
+
+    if (hits.length) {
+      host.appendChild(make("div", "scan-summary", (truncated ? "本次扫描列出 " : "找到 ") + hits.length + " 个残留的 .fpk 文件"));
+      var wrap = make("div", "table-wrap");
+      var table = make("table", "data-table scan-table");
+      var thead = document.createElement("thead");
+      var headTr = document.createElement("tr");
+      var headers = ["时间", "大小", "路径"];
+      for (var h = 0; h < headers.length; h++) {
+        var th = make("th", null, headers[h]);
+        th.setAttribute("scope", "col");
+        headTr.appendChild(th);
+      }
+      thead.appendChild(headTr);
+      table.appendChild(thead);
+      var tbody = document.createElement("tbody");
+      for (var i = 0; i < hits.length; i++) {
+        var hit = hits[i] && typeof hits[i] === "object" ? hits[i] : {};
+        var tr = document.createElement("tr");
+        tr.appendChild(make("td", "mono", formatTime(hit.mtime)));
+        tr.appendChild(make("td", "mono", formatSize(hit.size)));
+        tr.appendChild(make("td", "mono path", display(hit.path)));
+        tr.children[0].setAttribute("data-label", "时间");
+        tr.children[1].setAttribute("data-label", "大小");
+        tr.children[2].setAttribute("data-label", "路径");
+        tbody.appendChild(tr);
+      }
+      table.appendChild(tbody);
+      wrap.appendChild(table);
+      host.appendChild(wrap);
+    } else {
+      host.appendChild(makeStateBox(
+        "info",
+        truncated ? "本次扫描未列出残留的 .fpk 原包" : "没有找到残留的 .fpk 原包",
+        "fnOS 安装后通常会删除原包，这是正常现象；可直接在上方选择应用并「导出」来还原工程。"
+      ));
+    }
+
+    host.appendChild(make("div", "scan-scope", full ? "扫描范围：全部存储卷（全盘扫描）。" : "扫描范围：仅应用相关目录（未启用全盘扫描，勾选「全盘」可扫描所有存储卷）。"));
+    var scopeEl = host.lastChild;
+    scopeEl.className = "scan-scope hint";
+    var roots = Array.isArray(d.roots) ? d.roots.map(function (r) { return String(r); }) : [];
+    if (roots.length) {
+      var details = make("details", "details");
+      details.appendChild(make("summary", null, "查看扫描根目录（" + roots.length + " 个）"));
+      details.appendChild(make("pre", "log", roots.join("\n")));
+      host.appendChild(details);
+    }
+  }
+
+  async function scanFpk() {
+    if (state.busy) { return; }
+    var full = !!($("chk-full") && $("chk-full").checked);
+    state.scanFull = full;
+    state.busy = "scan";
+    syncBusyUi();
+    renderScanLoading(full);
+    try {
+      var d = await apiJson("/api/scan" + (full ? "?full=1" : ""), { method: "POST" });
+      if (!d || typeof d !== "object" || Array.isArray(d) || !Array.isArray(d.hits)) {
+        var why = d && typeof d === "object" && (d.msg || d.error);
+        throw new Error(why ? String(why) : "扫描接口响应格式异常：缺少 hits 列表。");
+      }
+      renderScanResult(d, full);
+    } catch (err) {
+      renderScanError(err, full);
+    } finally {
+      state.busy = null;
+      syncBusyUi();
+      refreshLog();
+    }
+  }
+
+  // ---------- 4. 运行日志 ----------
+  function refreshLog() {
+    var seq = ++logSeq;
+    state.logPending += 1;
+    syncBusyUi();
+    apiJson("/api/log", { method: "GET" }).then(function (d) {
+      if (seq !== logSeq) { return; }
+      if (!d || typeof d !== "object" || Array.isArray(d) || !Array.isArray(d.logs)) {
+        var why = d && typeof d === "object" && (d.msg || d.error);
+        throw new Error(why ? String(why) : "日志接口响应格式异常：缺少 logs 列表。");
+      }
+      var text = d.logs.map(function (line) { return line === undefined || line === null ? "" : String(line); }).join("\n");
+      $("log").textContent = text || "—";
+      setLogError("");
+    }).catch(function (err) {
+      if (seq !== logSeq) { return; }
+      setLogError("日志刷新失败：" + friendlyError(err));
+    }).then(function () {
+      state.logPending -= 1;
+      if (state.logPending < 0) { state.logPending = 0; }
+      syncBusyUi();
+    });
+  }
+
+  // ---------- 事件绑定与初始化（无内联事件处理器） ----------
+  $("btn-refresh").addEventListener("click", function () { if (!state.busy) { loadApps(); } });
+  $("btn-scan").addEventListener("click", function () { if (!state.busy) { scanFpk(); } });
+  $("btn-log-refresh").addEventListener("click", function () { refreshLog(); });
+  $("btn-download").addEventListener("click", function () { if (!state.busy && state.downloadReady) { doDownload(); } });
+
+  var baseInfo = $("base-info");
+  if (baseInfo) { baseInfo.textContent = "接口前缀 " + (BASE || "/"); }
+
+  syncBusyUi();
+  loadApps();
+  refreshLog();
+  setInterval(function () {
+    if (!document.hidden && state.logPending === 0) { refreshLog(); }
+  }, 5000);
+})();
+</script>
+</body>
+</html>

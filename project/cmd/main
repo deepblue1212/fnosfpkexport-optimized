@@ -1,0 +1,109 @@
+#!/bin/bash
+# Lifecycle wrapper: start / stop / status
+# Hardened for fnosfpkexport 1.1.0: private runtime files, sanitized PATH, verified PID ownership.
+set -u
+umask 077
+
+PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+export PATH
+
+LOG_FILE="${TRIM_PKGVAR}/app.log"
+PID_FILE="${TRIM_PKGVAR}/app.pid"
+PY_BIN=""
+
+mkdir -p "${TRIM_PKGVAR}" || exit 1
+chmod 700 "${TRIM_PKGVAR}" 2>/dev/null || true
+
+log_msg() {
+  printf '%s - %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" >> "$LOG_FILE"
+}
+
+pick_python() {
+  for c in /var/apps/python312/target/bin/python3 /var/apps/python311/target/bin/python3 /usr/bin/python3 /usr/local/bin/python3 python3; do
+    if command -v "$c" >/dev/null 2>&1; then
+      if "$c" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 8) else 1)' >/dev/null 2>&1; then
+        echo "$c"
+        return 0
+      fi
+    fi
+  done
+  return 1
+}
+
+pid_from_file() {
+  [ -f "$PID_FILE" ] || return 1
+  pid="$(head -n 1 "$PID_FILE" 2>/dev/null | tr -dc '0-9')"
+  [ -n "$pid" ] && [ "$pid" -gt 1 ] 2>/dev/null || return 1
+  echo "$pid"
+}
+
+check_process() {
+  pid="$1"
+  kill -0 "$pid" 2>/dev/null || return 1
+  if [ -r "/proc/$pid/cmdline" ]; then
+    if tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | grep -Fq "${TRIM_APPDEST}/server.py"; then
+      return 0
+    fi
+    return 1
+  fi
+  return 0
+}
+
+status_app() {
+  pid="$(pid_from_file)" || { rm -f "$PID_FILE"; return 1; }
+  if check_process "$pid"; then
+    return 0
+  fi
+  rm -f "$PID_FILE"
+  return 1
+}
+
+start_app() {
+  if status_app; then
+    return 0
+  fi
+  PY_BIN="$(pick_python)" || {
+    echo "缺少 Python 3.8+，请先安装 Python 运行时（python312）" > "${TRIM_TEMP_LOGFILE:-${TRIM_PKGVAR}/startup.err}"
+    return 1
+  }
+  log_msg "starting with $PY_BIN"
+  SOCKET_PATH="${TRIM_APPDEST}/app.sock" \
+  TRIM_APPDEST="${TRIM_APPDEST}" \
+  TRIM_PKGVAR="${TRIM_PKGVAR}" \
+  FPK_EXPORT_DIR="${FPK_EXPORT_DIR:-${TRIM_PKGVAR}/export}" \
+  FPK_CACHE_DIR="${FPK_CACHE_DIR:-${TRIM_PKGVAR}/fnpack-cache}" \
+  PYTHONUNBUFFERED="1" \
+  PYTHONDONTWRITEBYTECODE="1" \
+    nohup "$PY_BIN" -u "${TRIM_APPDEST}/server.py" >> "$LOG_FILE" 2>&1 &
+  echo "$!" > "$PID_FILE"
+  chmod 600 "$PID_FILE" 2>/dev/null || true
+  sleep 1
+  status_app
+}
+
+stop_app() {
+  if pid="$(pid_from_file)"; then
+    if check_process "$pid"; then
+      kill -TERM "$pid" 2>/dev/null || true
+      for _ in 1 2 3 4 5; do
+        check_process "$pid" || break
+        sleep 1
+      done
+      if check_process "$pid"; then
+        kill -KILL "$pid" 2>/dev/null || true
+      fi
+    fi
+  fi
+  rm -f "$PID_FILE"
+  if [ -S "${TRIM_APPDEST}/app.sock" ]; then
+    rm -f "${TRIM_APPDEST}/app.sock"
+  fi
+  return 0
+}
+
+case "${1:-}" in
+  start)   start_app ;;
+  stop)    stop_app ;;
+  status)  status_app && exit 0 || exit 3 ;;
+  *)       echo "unknown: ${1:-}" > "${TRIM_TEMP_LOGFILE:-${TRIM_PKGVAR}/startup.err}"; exit 1 ;;
+esac
